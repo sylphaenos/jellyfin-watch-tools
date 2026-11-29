@@ -1,0 +1,13 @@
+{
+  "category": "General",
+  "changelog": "- Added an admin settings page to enable or disable Watchlist, Watch History, My Ratings, and Hidden.\n- Added Hide buttons to media pages and cards (card buttons appear on hover-enabled devices).\n- Added a Watchlist button to media cards on hover.\n- Added TV recommendations to the Suggestions tab of TV libraries, including 'Because you watched...' rows.\n- Combined Watchlist, Watch History, My Ratings, and Hidden into a single Watch Tools page with separate tabs and Movies and TV Shows sections.\n- Added 5-star ratings with half-star support to media pages, along with a My Ratings tab.\n- Ratings are saved directly to Jellyfin's user rating system.\n- Watchlist data is now stored on the server instead of using Jellyfin Likes.\n- Improved list-saving reliability.\n- File Transformation registration now retries during startup.\n- Hidden items are removed from all similar-item providers (including Moonfin) when the server has started.",
+  "description": "Watchlist, Hidden list, Watch History, and My Ratings. Needs the plugins File Transformation and Plugin Pages.",
+  "imagePath": "logo.png",
+  "guid": "6f1c2b7e-3a54-4d0e-9b6a-5c8e1d2f4a90",
+  "name": "Watch Tools",
+  "overview": "Watchlist, Hidden list, Watch History, and My Ratings.",
+  "owner": "sylphaenos",
+  "targetAbi": "12.0.0.0",
+  "timestamp": "2026-11-29T00:00:00Z",
+  "version": "1.0.0.0"
+}
