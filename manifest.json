@@ -2,8 +2,8 @@
   {
     "guid": "6f1c2b7e-3a54-4d0e-9b6a-5c8e1d2f4a90",
     "name": "Watch Tools",
-    "description": "Watchlist, Hidden list, Watch History, My Ratings, and TV recommendations for Jellyfin. Requires the File Transformation and Plugin Pages plugins.",
-    "overview": "Watchlist, Hidden list, Watch History, My Ratings, and TV recommendations.",
+    "description": "Watchlist, Watch History, My Ratings, Hidden list, and TV recommendations for Jellyfin. Requires the plugins File Transformation and Plugin Pages.",
+    "overview": "Watchlist, Watch History, My Ratings, Hidden list, and TV recommendations.",
     "owner": "sylphaenos",
     "category": "General",
     "imageUrl": "https://raw.githubusercontent.com/sylphaenos/jellyfin-watch-tools/main/logo.png",

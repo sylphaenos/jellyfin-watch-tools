@@ -154,7 +154,7 @@ public static class Registrations
             resultsClass = typeof(WatchlistSectionHandler).FullName,
             resultsMethod = nameof(WatchlistSectionHandler.GetResults)
         },
-        NotFoundMessage: "Watch Tools: Home Screen Sections not found. The watchlist row falls back to the injected home row.",
+        NotFoundMessage: "Watch Tools: Home Screen Sections not found. Install it and restart Jellyfin to get the watchlist Home Screen Section.",
         ErrorMessage: "Watch Tools: could not register the watchlist Home Screen Section",
         SuccessMessage: "Watch Tools: registered the watchlist section with Home Screen Sections");
 }

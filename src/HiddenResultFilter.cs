@@ -8,30 +8,57 @@ using Microsoft.Extensions.Logging;
 namespace Jellyfin.Plugin.WatchTools;
 
 /// <summary>
-/// Removes hidden items on the server from /Movies/Recommendations and /HomeScreen/Section/*.
-/// Those routes do not use the similar-items providers, so HiddenAwareProxy cannot cover them.
-/// /Movies/Recommendations: asks for extra items first, so rows stay full.
-/// /HomeScreen/Section/*: fills the row again (see RefillAsync) after removing hidden items.
+/// Removes hidden items on the server from:
+/// /Movies/Recommendations, /HomeScreen/Section/*, and Moonfin library and "More like this" requests.
 /// </summary>
 public sealed class HiddenResultFilter : IAsyncActionFilter
 {
     private const int MaxExtra = 50;
-
-    // The most items one recommendation row can ask for.
     private const int MaxItemLimit = 100;
-
-    // The most extra calls RefillAsync makes.
     private const int MaxRefills = 2;
+    private const string MoonfinClientPrefix = "Moonfin";
+
+    // GET /Items and GET /Users/{userId}/Items
+    private static readonly HashSet<string> LibraryActions = ["GetItems", "GetItemsByUserIdLegacy"];
+
     private readonly ILogger<HiddenResultFilter> _logger;
 
     public HiddenResultFilter(ILogger<HiddenResultFilter> logger) => _logger = logger;
+
+    private static T? Arg<T>(ActionExecutingContext context, string name) =>
+        context.ActionArguments.TryGetValue(name, out object? v) && v is T t ? t : default;
+
+    private static bool IsMoonfinClient(ActionExecutingContext context) =>
+        (context.HttpContext.User.FindFirst("Jellyfin-Client")?.Value ?? string.Empty)
+            .StartsWith(MoonfinClientPrefix, StringComparison.OrdinalIgnoreCase);
+
+    // GET /Moonfin/Items/{id}/Similar
+    private static bool IsMoonfinSimilar(ActionExecutingContext context) =>
+        context.ActionDescriptor is ControllerActionDescriptor { ControllerName: "Moonfin", ActionName: "GetSimilarItems" };
+
+    // Library browsing only: not a search, not a fetch by id.
+    private static bool IsMoonfinLibraryBrowse(ActionExecutingContext context)
+    {
+        if (context.ActionDescriptor is not ControllerActionDescriptor { ControllerName: "Items" } d
+            || !LibraryActions.Contains(d.ActionName)
+            || !IsMoonfinClient(context))
+        {
+            return false;
+        }
+
+        return Arg<Guid>(context, "parentId") != Guid.Empty
+            && Arg<Guid[]>(context, "ids") is not { Length: > 0 }
+            && string.IsNullOrEmpty(Arg<string>(context, "searchTerm"));
+    }
 
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
         string path = context.HttpContext.Request.Path.Value ?? string.Empty;
         bool recs = path.EndsWith("/Movies/Recommendations", StringComparison.OrdinalIgnoreCase);
         bool hss = path.Contains("/HomeScreen/Section/", StringComparison.OrdinalIgnoreCase);
-        if (!recs && !hss)
+        bool moonfinSimilar = IsMoonfinSimilar(context);
+        bool moonfinLibrary = IsMoonfinLibraryBrowse(context);
+        if (!recs && !hss && !moonfinSimilar && !moonfinLibrary)
         {
             await next();
             return;
@@ -45,10 +72,20 @@ public sealed class HiddenResultFilter : IAsyncActionFilter
             return;
         }
 
+        if (moonfinSimilar || moonfinLibrary)
+        {
+            // The database filters these out, so paging and counts stay correct.
+            Guid[] existing = Arg<Guid[]>(context, "excludeItemIds") ?? [];
+            context.ActionArguments["excludeItemIds"] = existing.Concat(hidden).Distinct().ToArray();
+            _logger.LogInformation("Watch Tools: excluding {Count} hidden item(s) from {Path}.", hidden.Count, path);
+            await next();
+            return;
+        }
+
         int limit = 0;
         if (recs && context.ActionArguments.TryGetValue("itemLimit", out object? v) && v is int n)
         {
-            // Ask for extra items. This changes the argument for this request only, and the value is capped.
+            // Ask for extra items so rows stay full.
             limit = n;
             context.ActionArguments["itemLimit"] = Math.Min(n + Math.Min(hidden.Count, MaxExtra), Math.Max(n, MaxItemLimit));
         }
@@ -78,7 +115,7 @@ public sealed class HiddenResultFilter : IAsyncActionFilter
         }
     }
 
-    /// <summary>A row of items (Home Screen Sections): removes hidden items, then refills the row. Returns the number removed.</summary>
+    /// <summary>A row of items (Home Screen Sections): removes hidden items, then refills the row.</summary>
     private async Task<int> FilterItemsAsync(ActionExecutingContext context, ObjectResult result, QueryResult<BaseItemDto> items, IReadOnlySet<Guid> hidden, string path)
     {
         List<BaseItemDto> kept = items.Items.Where(i => !hidden.Contains(i.Id)).ToList();
@@ -99,7 +136,7 @@ public sealed class HiddenResultFilter : IAsyncActionFilter
         return removed;
     }
 
-    /// <summary>/Movies/Recommendations: removes hidden items from each category and drops empty ones. Returns the number removed.</summary>
+    /// <summary>/Movies/Recommendations: removes hidden items from each category and drops empty ones.</summary>
     private static int FilterCategories(ObjectResult result, IEnumerable<RecommendationDto> categories, IReadOnlySet<Guid> hidden, int limit)
     {
         int removed = 0;
@@ -121,10 +158,8 @@ public sealed class HiddenResultFilter : IAsyncActionFilter
     }
 
     /// <summary>
-    /// Calls the action again and adds items that are not hidden, until the row is full.
-    /// Random sections (for example Hidden Gems) return other items each time. Fixed sections return
-    /// the same items, so we stop after one extra call. At most <see cref="MaxRefills"/> extra calls.
-    /// The action is called directly, so filters do not run again.
+    /// Calls the action again (filters do not rerun) and adds non-hidden items until the row is full.
+    /// Stops when a call returns no new items.
     /// </summary>
     private async Task RefillAsync(ActionExecutingContext context, List<BaseItemDto> kept, IReadOnlySet<Guid> hidden, int target)
     {
@@ -145,12 +180,10 @@ public sealed class HiddenResultFilter : IAsyncActionFilter
                 object? result = d.MethodInfo.Invoke(controller, args);
                 if (result is Task task)
                 {
-                    // async action: wait, then read Result
                     await task.ConfigureAwait(false);
                     result = task.GetType().GetProperty("Result")?.GetValue(task);
                 }
 
-                // the value is in "Value" (ActionResult<T> and ObjectResult)
                 object? value = result?.GetType().GetProperty("Value")?.GetValue(result);
                 if (value is not QueryResult<BaseItemDto> more)
                 {

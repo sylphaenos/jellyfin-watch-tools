@@ -26,7 +26,7 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
     public override Guid Id => PluginId;
 
     public override string Description =>
-        "Watchlist, Hidden list, Watch History and My Ratings (one page with tabs), plus a 5-star rating on item pages. Needs the File Transformation and Plugin Pages plugins.";
+        "Watchlist, Watch History, My Ratings, and Hidden list. Needs the plugins File Transformation and Plugin Pages.";
 
     /// <summary>The settings page, with a link in the Dashboard sidebar.</summary>
     public IEnumerable<PluginPageInfo> GetPages()
