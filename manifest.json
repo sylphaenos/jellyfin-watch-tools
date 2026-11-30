@@ -9,6 +9,14 @@
     "imageUrl": "https://raw.githubusercontent.com/sylphaenos/jellyfin-watch-tools/main/logo.png",
     "versions": [
       {
+        "version": "1.0.1.0",
+        "changelog": "Sort Watchlist row (Home Screen Sections) by newest added. Fix hidden items appearing in Moonfin recs and libraries.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sylphaenos/jellyfin-watch-tools/releases/download/v1.0.1.0/WatchTools_1.0.1.0.zip",
+        "checksum": "a63619bb7552dfd0c967b231cb946af3",
+        "timestamp": "2026-11-30T20:26:29Z"
+      },
+      {
         "version": "1.0.0.0",
         "changelog": "Initial release. Includes Watchlist, Watch History, My Ratings, and Hidden, as well as some basic TV Suggestions rows. Requires Jellyfin 12.0+, File Transformation, and Plugin Pages.",
         "targetAbi": "12.0.0.0",
