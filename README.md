@@ -39,6 +39,7 @@ Optional:
 
 1. Make sure you have File Transformation and Plugin Pages installed.
 1. Add the manifest to the Plugin Repository in Jellyfin: `https://raw.githubusercontent.com/sylphaenos/jellyfin-watch-tools/main/manifest.json`
+1. Install the now-available Watch Tools plugin.
 1. Restart your Jellyfin server.
 1. Hard-refresh your browser.
 
