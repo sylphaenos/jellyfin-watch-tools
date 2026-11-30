@@ -38,12 +38,9 @@ Optional:
 ## Installation
 
 1. Make sure you have File Transformation and Plugin Pages installed.
-2. Download the [latest release](/releases).
-3. Create a folder named `WatchTools_1.0.0.0` inside your Jellyfin plugins directory.
-4. Copy `Jellyfin.Plugin.WatchTools.dll`, `meta.json` and `logo.png` into that folder.
-5. Remove any older Watch Tools plugin folders.
-6. Restart your Jellyfin server.
-7. Hard-refresh your browser.
+1. Add the manifest to the Plugin Repository in Jellyfin: `https://raw.githubusercontent.com/sylphaenos/jellyfin-watch-tools/main/manifest.json`
+1. Restart your Jellyfin server.
+1. Hard-refresh your browser.
 
 Once installed, you can find Watch Tools under **Dashboard → Plugins → Watch Tools**.
 
@@ -61,7 +58,7 @@ Disabling features won't delete any data, so you can always re-enable them later
 ## Known Limitations
 
 - **Plugin Pages:** Without the Plugin Pages plugin, the Watch Tools page will not be available.
-- **Hidden items:** Hiding only affects the Jellyfin web interface. Hidden items may still appear in native apps/other clients (although I confirmed Moonfin successfully hides them).
+- **Hidden items:** Hiding items is confirmed working in the Jellyfin web interface, and in Moonfin. Hidden items may still appear in other clients.
 - **TV recommendations:** Only available in the Jellyfin web interface, under the Suggestions tab of TV libraries.
 - **Language:** Currently supports English only.
 
